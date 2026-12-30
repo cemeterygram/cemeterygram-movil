@@ -19,56 +19,20 @@ workflows:
         script: |
           npm ci
           npx cap sync ios
-      - name: Crear el archivo de la app (firma automática de Apple)
+      - name: Preparar firma de distribucion
         script: |
           set -e
-          echo "Equipo: $TEAM_ID | Bundle: $BUNDLE_ID | Key ID presente: ${APP_STORE_CONNECT_KEY_IDENTIFIER:+si} | Issuer presente: ${APP_STORE_CONNECT_ISSUER_ID:+si} | Clave presente: ${APP_STORE_CONNECT_PRIVATE_KEY:+si}"
-          mkdir -p "$HOME/llaves"
-          KEY="$HOME/llaves/AuthKey_${APP_STORE_CONNECT_KEY_IDENTIFIER}.p8"
-          # Reconstruir la clave en formato PEM correcto (cuerpo base64 en líneas de 64)
-          RAW="$HOME/llaves/raw.txt"
-          VAL="$APP_STORE_CONNECT_PRIVATE_KEY"
-          case "$VAL" in
-            @file:*) P="${VAL#@file:}"; echo "La clave llega como ruta de archivo: $P"; cp "$P" "$RAW" ;;
-            /*) if [ -f "$VAL" ]; then echo "La clave llega como ruta de archivo: $VAL"; cp "$VAL" "$RAW"; else printf '%s' "$VAL" > "$RAW"; fi ;;
-            *) echo "La clave llega como texto (longitud ${#VAL})"; printf '%s' "$VAL" > "$RAW" ;;
-          esac
-          BODY=$(cat "$RAW" | sed -e 's/-----BEGIN PRIVATE KEY-----//' -e 's/-----END PRIVATE KEY-----//' -e 's/\\n//g' | tr -d ' \r\n\t')
-          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s' "$BODY" | fold -w 64; echo; echo "-----END PRIVATE KEY-----"; } > "$KEY"
-          echo "Diagnostico clave: tiene BEGIN=$(grep -c 'BEGIN PRIVATE KEY' "$RAW") END=$(grep -c 'END PRIVATE KEY' "$RAW") caracteres_cuerpo=${#BODY} lineas_resultado=$(wc -l < "$KEY" | tr -d ' ')"
-          if openssl pkey -in "$KEY" -noout 2>/dev/null; then echo "Clave valida (openssl OK)"; else echo "ERROR: la clave NO es un PEM valido tras reconstruirla"; openssl pkey -in "$KEY" -noout 2>&1 | head -2 | sed 's/[A-Za-z0-9+\/=]\{30,\}/[...]/g'; exit 1; fi
-          rm -f "$RAW"
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Crear el archivo .ipa
+        script: |
+          set -e
           cd ios/App
-          if [ -f Podfile ]; then pod install; fi
-          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$CM_BUILD_DIR/App.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY" \
-            -authenticationKeyID "$APP_STORE_CONNECT_KEY_IDENTIFIER" \
-            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
-            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-            archive
-          cat > "$CM_BUILD_DIR/ExportOptions.plist" <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>teamID</key><string>${TEAM_ID}</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>uploadSymbols</key><true/>
-          </dict></plist>
-          EOF
-          xcodebuild -exportArchive -archivePath "$CM_BUILD_DIR/App.xcarchive" \
-            -exportPath "$CM_BUILD_DIR/ipa" \
-            -exportOptionsPlist "$CM_BUILD_DIR/ExportOptions.plist" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY" \
-            -authenticationKeyID "$APP_STORE_CONNECT_KEY_IDENTIFIER" \
-            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
-          echo "=== Archivos .ipa creados ==="
-          find "$CM_BUILD_DIR" -name "*.ipa" -not -path "*/node_modules/*" 2>/dev/null || true
-          rm -rf "$HOME/llaves"
+          pod install
+          cd ../..
+          xcode-project build-ipa --workspace ios/App/App.xcworkspace --scheme App --archive-flags="CURRENT_PROJECT_VERSION=$BUILD_NUMBER IPHONEOS_DEPLOYMENT_TARGET=15.0"
       - name: Subir a TestFlight
         script: |
           set -e
@@ -77,5 +41,4 @@ workflows:
           echo "Subiendo: $IPA"
           app-store-connect publish --path "$IPA" --testflight
     artifacts:
-      - ipa/*.ipa
-      - $CM_BUILD_DIR/**/*.ipa
+      - build/ios/ipa/*.ipa
