@@ -1,0 +1,3 @@
+{ "appId": "com.cemeterygram.app", "appName": "Cemeterygram", "webDir": "www",
+  "server": { "url": "https://cemeterygram.com", "cleartext": false, "allowNavigation": ["cemeterygram.com", "*.supabase.co", "js.stripe.com", "*.stripe.com"] },
+  "ios": { "contentInset": "always" }, "android": { "allowMixedContent": false } }

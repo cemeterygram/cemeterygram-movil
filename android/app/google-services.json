@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "61723008089",
+    "project_id": "cemeterygram-2eb79",
+    "storage_bucket": "cemeterygram-2eb79.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:61723008089:android:ec395730efdb6fd5c52548",
+        "android_client_info": {
+          "package_name": "com.cemeterygram.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXw1hvXP0a-rnjycn7BmzLW6ne8KK6Blc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

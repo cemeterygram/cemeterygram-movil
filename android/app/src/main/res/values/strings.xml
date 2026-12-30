@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cemeterygram</string>
+    <string name="title_activity_main">Cemeterygram</string>
+    <string name="package_name">com.cemeterygram.app</string>
+    <string name="custom_url_scheme">com.cemeterygram.app</string>
+</resources>
