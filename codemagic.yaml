@@ -52,9 +52,18 @@ workflows:
             -authenticationKeyPath "$KEY" \
             -authenticationKeyID "$APP_STORE_CONNECT_KEY_IDENTIFIER" \
             -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+          echo "=== Archivos .ipa creados ==="
+          find "$CM_BUILD_DIR" -name "*.ipa" -not -path "*/node_modules/*" 2>/dev/null || true
           rm -rf "$HOME/llaves"
+      - name: Subir a TestFlight
+        script: |
+          IPA=$(find "$CM_BUILD_DIR" -name "*.ipa" -not -path "*/node_modules/*" | head -1)
+          if [ -z "$IPA" ]; then echo "ERROR: no se ha creado ningun .ipa"; exit 1; fi
+          echo "Subiendo: $IPA"
+          app-store-connect publish --path "$IPA" --testflight
     artifacts:
       - ipa/*.ipa
+      - $CM_BUILD_DIR/**/*.ipa
     publishing:
       app_store_connect:
         auth: integration
