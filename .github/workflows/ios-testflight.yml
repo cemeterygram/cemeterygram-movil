@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 jobs:
   construir:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 45
     env:
       TEAM_ID: FP8HF2H4J6
