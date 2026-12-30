@@ -64,7 +64,3 @@ workflows:
     artifacts:
       - ipa/*.ipa
       - $CM_BUILD_DIR/**/*.ipa
-    publishing:
-      app_store_connect:
-        auth: integration
-        submit_to_testflight: true
