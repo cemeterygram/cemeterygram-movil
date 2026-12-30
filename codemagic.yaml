@@ -40,6 +40,6 @@ workflows:
           IPA=$(find "$CM_BUILD_DIR" -name "*.ipa" -not -path "*/node_modules/*" | head -1)
           if [ -z "$IPA" ]; then echo "ERROR: no se ha creado ningun .ipa"; exit 1; fi
           echo "Subiendo: $IPA"
-          app-store-connect publish --path "$IPA" --testflight
+          app-store-connect publish --path "$IPA"
     artifacts:
       - build/ios/ipa/*.ipa
