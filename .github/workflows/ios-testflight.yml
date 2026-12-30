@@ -2,8 +2,6 @@
 # Secretos necesarios en GitHub (Settings > Secrets and variables > Actions): ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8
 name: iPhone a TestFlight
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 jobs:
   construir:
