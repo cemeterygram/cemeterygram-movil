@@ -25,7 +25,14 @@ workflows:
           echo "Equipo: $TEAM_ID | Bundle: $BUNDLE_ID | Key ID presente: ${APP_STORE_CONNECT_KEY_IDENTIFIER:+si} | Issuer presente: ${APP_STORE_CONNECT_ISSUER_ID:+si} | Clave presente: ${APP_STORE_CONNECT_PRIVATE_KEY:+si}"
           mkdir -p "$HOME/llaves"
           KEY="$HOME/llaves/AuthKey_${APP_STORE_CONNECT_KEY_IDENTIFIER}.p8"
-          printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$KEY"
+          # Reconstruir la clave en formato PEM correcto (cuerpo base64 en líneas de 64)
+          RAW="$HOME/llaves/raw.txt"
+          printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$RAW"
+          BODY=$(printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" | sed -e 's/-----BEGIN PRIVATE KEY-----//' -e 's/-----END PRIVATE KEY-----//' -e 's/\\n//g' | tr -d ' \r\n\t')
+          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s' "$BODY" | fold -w 64; echo; echo "-----END PRIVATE KEY-----"; } > "$KEY"
+          echo "Diagnostico clave: tiene BEGIN=$(grep -c 'BEGIN PRIVATE KEY' "$RAW") END=$(grep -c 'END PRIVATE KEY' "$RAW") caracteres_cuerpo=${#BODY} lineas_resultado=$(wc -l < "$KEY" | tr -d ' ')"
+          if openssl pkey -in "$KEY" -noout 2>/dev/null; then echo "Clave valida (openssl OK)"; else echo "ERROR: la clave NO es un PEM valido tras reconstruirla"; openssl pkey -in "$KEY" -noout 2>&1 | head -2 | sed 's/[A-Za-z0-9+\/=]\{30,\}/[...]/g'; exit 1; fi
+          rm -f "$RAW"
           cd ios/App
           if [ -f Podfile ]; then pod install; fi
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
