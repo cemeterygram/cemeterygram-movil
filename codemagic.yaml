@@ -21,6 +21,8 @@ workflows:
           npx cap sync ios
       - name: Crear el archivo de la app (firma automática de Apple)
         script: |
+          set -e
+          echo "Equipo: $TEAM_ID | Bundle: $BUNDLE_ID | Key ID presente: ${APP_STORE_CONNECT_KEY_IDENTIFIER:+si} | Issuer presente: ${APP_STORE_CONNECT_ISSUER_ID:+si} | Clave presente: ${APP_STORE_CONNECT_PRIVATE_KEY:+si}"
           mkdir -p "$HOME/llaves"
           KEY="$HOME/llaves/AuthKey_${APP_STORE_CONNECT_KEY_IDENTIFIER}.p8"
           printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$KEY"
@@ -57,6 +59,7 @@ workflows:
           rm -rf "$HOME/llaves"
       - name: Subir a TestFlight
         script: |
+          set -e
           IPA=$(find "$CM_BUILD_DIR" -name "*.ipa" -not -path "*/node_modules/*" | head -1)
           if [ -z "$IPA" ]; then echo "ERROR: no se ha creado ningun .ipa"; exit 1; fi
           echo "Subiendo: $IPA"
