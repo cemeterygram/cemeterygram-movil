@@ -23,7 +23,8 @@ workflows:
         script: |
           set -e
           keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          ssh-keygen -t rsa -b 2048 -m PEM -f "$HOME/cert_key" -q -N ""
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create --certificate-key @file:$HOME/cert_key
           keychain add-certificates
           xcode-project use-profiles
       - name: Crear el archivo .ipa
